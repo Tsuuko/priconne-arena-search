@@ -12,7 +12,7 @@ app/                 Cloudflare Workers（静的アセット + /api/search プ�
   templates.js       redive の 128px アイコン 430 体分の特徴量（16x16 グレースケール）
   worker.js          /api/search（_sign 署名 + pcrdfans へのリクエスト）
   wrangler.jsonc
-src/search.ts        pcrdfans 検索 CLI（署名の参照実装）
+cli/src/search.ts    pcrdfans 検索 CLI（署名の参照実装）
 ```
 
 ## Web アプリ
@@ -34,6 +34,7 @@ wrangler deploy
 ## CLI
 
 ```bash
+cd cli
 pnpm install
 pnpm query -- --def 112601 --region jp
 ```
