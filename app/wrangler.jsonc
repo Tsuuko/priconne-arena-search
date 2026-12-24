@@ -1,0 +1,8 @@
+{
+  "name": "pcrdfans-deck",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-24",
+  "assets": {
+    "directory": "."
+  }
+}
