@@ -17,7 +17,7 @@ src/search.ts        pcrdfans 検索 CLI（署名の参照実装）
 
 ## Web アプリ
 
-デプロイ先: https://pcrdfans-deck.tsuuko.workers.dev/
+デプロイ先: https://priconne-arena-search.tsuuko.workers.dev/
 
 1. バトルアリーナの対戦相手選択画面のスクショを選択（ドラッグ&ドロップ、画像選択ボタン、画面中央のタップ）
 2. 3 人分のパーティ（各 5 体）のキャラクターを判定し、信頼度スコアを表示
