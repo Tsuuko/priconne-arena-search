@@ -1,0 +1,58 @@
+# priconne-arena-search
+
+プリコネ（Princess Connect Re:Dive）のバトルアリーナ画面のスクリーンショットから、3 人分の防衛編成（各 5 体）のキャラクターを判定し、[pcrdfans.com](https://www.pcrdfans.com/jp/battle) の攻撃編成検索結果を表示する Web アプリです。
+
+## 構成
+
+```
+app/                 Cloudflare Workers（静的アセット + /api/search プロキシ）
+  index.html
+  app.js             キャラ判定・UI・検索・PiP
+  style.css
+  templates.js       redive の 128px アイコン 430 体分の特徴量（16x16 グレースケール）
+  worker.js          /api/search（_sign 署名 + pcrdfans へのリクエスト）
+  wrangler.jsonc
+src/search.ts        pcrdfans 検索 CLI（署名の参照実装）
+```
+
+## Web アプリ
+
+デプロイ先: https://pcrdfans-deck.tsuuko.workers.dev/
+
+1. バトルアリーナの対戦相手選択画面のスクショを選択（ドラッグ&ドロップ、画像選択ボタン、画面中央のタップ）
+2. 3 人分のパーティ（各 5 体）のキャラクターを判定し、信頼度スコアを表示
+3. 各パーティの「この編成で検索」ボタンで、攻撃編成の検索結果を展開
+4. 検索結果カードの「PiP」ボタンで、攻撃編成 5 体を Picture-in-Picture 表示（ゲームに切り替えてキャラ選択する用途）
+
+### デプロイ
+
+```bash
+cd app
+wrangler deploy
+```
+
+## CLI
+
+```bash
+pnpm install
+pnpm query -- --def 112601 --region jp
+```
+
+- `--def`: キャラ ID をカンマ区切り（1〜5 体）
+- `--region`: `all` / `cn` / `tw` / `jp` / `global`
+- `--page`: ページ番号
+
+## 仕組み
+
+- **キャラ判定**: redive の 128px アイコン（`https://redive.estertion.win/icon/unit/{uid}.webp`）を 16×16 グレースケールに縮小し、スクショットから切り出した ROI と正規化相互相関（NCC）で照合。430 テンプレート（星3 358 体 + 星6 72 体）を事前計算して `templates.js` に同梱。ROI を ±4px × 3 スケールでスライディングして最良を採用。
+- **固定レイアウト**: スクショの解像度 2000×921 を基準に、3 パーティ × 5 体のアイコン矩形（`ICON_RECTS`, `PARTY_Y`）から ROI を切り出す。別解像度は比率でスケール。
+- **pcrdfans 検索**: `/api/search` で `_sign`（SHA-256 ベースの独自署名）を計算して `api.pcrdfans.com/x/v1/search` を呼ぶ。CLI は IPv4 を優先（`dns.setDefaultResultOrder("ipv4first")`）。Workers からはそのまま通る。
+- **PiP**: Canvas に攻撃編成を描画 → `captureStream()` → `<video>` で再生 → `webkitSetPresentationMode("picture-in-picture")`（Safari）/ `requestPictureInPicture()`（Chrome）。静止画は毎フレーム再描画して再生中扱いにする。
+
+## 注意
+
+- **スクショの解像度**: iPhone 18 Pro Max の 2000×921 を基準に位置を調整しています。他のスマホ・解像度・端末比率では、アイコン位置がずれて判定できない可能性があります。
+- **キャラ名**: `templates.js` の 430 体（星3 + 星6）ベース。それ以外のキャラは ID 表示になります。
+- **外部依存**: アイコン画像は redive（`redive.estertion.win`）から読み込むため、オフラインでは表示されません。
+- **API 仕様**: pcrdfans の署名仕様・IPv6 の扱いは変更される可能性があります。動かなくなったらブラウザの JS から再確認してください。
+- **ライセンス**: アイコンデータは redive.estertion.win の利用条件に従ってください。
