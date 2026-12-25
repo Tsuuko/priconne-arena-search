@@ -19,7 +19,7 @@ cli/src/search.ts    pcrdfans 検索 CLI（署名の参照実装）
 
 デプロイ先: https://priconne-arena-search.tsuuko.workers.dev/
 
-1. バトルアリーナの対戦相手選択画面のスクショを選択（ドラッグ&ドロップ、画像選択ボタン、画面中央のタップ）
+1. バトルアリーナの対戦相手選択画面のスクショを選択（ドラッグ&ドロップ、画像選択ボタン、画面中央のタップ）。コピーした画像は Ctrl+V / ⌘V または対応ブラウザの「貼り付け」ボタンで読み込めます。
 2. 3 人分のパーティ（各 5 体）のキャラクターを判定し、信頼度スコアを表示
 3. 各パーティの「この編成で検索」ボタンで、攻撃編成の検索結果を展開
 4. 検索結果カードの「PiP」ボタンで、攻撃編成 5 体を Picture-in-Picture 表示（ゲームに切り替えてキャラ選択する用途）
@@ -45,8 +45,9 @@ pnpm query -- --def 112601 --region jp
 
 ## 仕組み
 
-- **キャラ判定**: redive の 128px アイコン（`https://redive.estertion.win/icon/unit/{uid}.webp`）を 16×16 グレースケールに縮小し、スクショットから切り出した ROI と正規化相互相関（NCC）で照合。430 テンプレート（星3 358 体 + 星6 72 体）を事前計算して `templates.js` に同梱。ROI を ±4px × 3 スケールでスライディングして最良を採用。
-- **固定レイアウト**: スクショの解像度 2000×921 を基準に、3 パーティ × 5 体のアイコン矩形（`ICON_RECTS`, `PARTY_Y`）から ROI を切り出す。別解像度は比率でスケール。
+- **キャラ判定**: redive の 128px アイコン（`https://redive.estertion.win/icon/unit/{uid}.webp`）を 16×16 グレースケールに縮小し、スクリーンショットから切り出した ROI と正規化相互相関（NCC）で照合。430 テンプレート（星3 358 体 + 星6 72 体）を事前計算して `templates.js` に同梱。スマホ版では ROI を ±4px × 3 スケールでスライディングして最良を採用。
+- **スマホ版**: スクショの解像度 2000×921 を基準に、3 パーティ × 5 体のアイコン矩形（`ICON_RECTS`, `PARTY_Y`）から ROI を切り出す。別解像度は比率でスケール。
+- **PC 版**: タイトルバーを含むゲームウィンドウ全体を撮影してください。画像の横幅÷高さが 1.55〜1.78 の場合、下端に合わせた 16:9 のゲーム領域から顔を切り出し、画像幅に応じて位置とサイズを微調整します。1257×738、1132×668、889×531 で確認済みです。デスクトップや余白が写り込むと位置がずれることがあります。
 - **pcrdfans 検索**: `/api/search` で `_sign`（SHA-256 ベースの独自署名）を計算して `api.pcrdfans.com/x/v1/search` を呼ぶ。CLI は IPv4 を優先（`dns.setDefaultResultOrder("ipv4first")`）。Workers からはそのまま通る。
 - **PiP**: Canvas に攻撃編成を描画 → `captureStream()` → `<video>` で再生 → `webkitSetPresentationMode("picture-in-picture")`（Safari）/ `requestPictureInPicture()`（Chrome）。静止画は毎フレーム再描画して再生中扱いにする。
 

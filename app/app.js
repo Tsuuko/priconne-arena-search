@@ -9,6 +9,7 @@ const ICON_RECTS = [
   [1618, 266, 80, 78],
 ];
 const PARTY_Y = [0, 190, 375];
+
 const DIM = 256;
 const THRESHOLD = 0.85;
 
@@ -128,7 +129,27 @@ function createIconEl(unit, showStar) {
   return wrap;
 }
 
+function detectPcIcon(row, column) {
+  // 16:9 のゲーム領域を下端に合わせ、タイトルバーを除く。座標は幅1257px基準。
+  const scale = img.width / 1257;
+  const top = img.height - img.width * 9 / 16;
+  const x = 873 + column * 63;
+  const y = 213 + row * 151;
+  let best = [-1, -1];
+  for (const dx of [4, 5, 6, 7]) {
+    for (const dy of [11.5, 12, 12.5]) {
+      for (const w of [39, 40]) {
+        const result = match(feat((x + dx) * scale, top + (y + dy) * scale, w * scale, (w - 6) * scale));
+        if (result[0] > best[0]) best = result;
+      }
+    }
+  }
+  return best;
+}
+
 function run() {
+  const ratio = img.width / img.height;
+  const isPc = ratio >= 1.55 && ratio <= 1.78;
   const sx = img.width / BASE_W;
   const sy = img.height / BASE_H;
   const parties = [];
@@ -136,7 +157,9 @@ function run() {
     const defense = [];
     for (let j = 0; j < 5; j++) {
       const [bx, by, bw, bh] = ICON_RECTS[j];
-      const [score, idx] = detectIcon(bx * sx, (by + PARTY_Y[p]) * sy, bw * sx, bh * sy);
+      const [score, idx] = isPc
+        ? detectPcIcon(p, j)
+        : detectIcon(bx * sx, (by + PARTY_Y[p]) * sy, bw * sx, bh * sy);
       defense.push({
         name: idx >= 0 ? TEMPLATES.names[idx] : "?",
         uid: idx >= 0 ? TEMPLATES.uids[idx] : "",
@@ -326,7 +349,7 @@ async function startPip(atk) {
     } else if (pipVideo.requestPictureInPicture) {
       await pipVideo.requestPictureInPicture();
     }
-  } catch (e) {
+  } catch {
     cancelAnimationFrame(pipRaf);
   }
 }
@@ -433,13 +456,14 @@ previewToggle.addEventListener("click", () => {
   previewToggleText.textContent = isOpen ? "隠す" : "確認";
 });
 
-function loadImage(file) {
+function loadImage(file, name = file.name) {
   const url = URL.createObjectURL(file);
   const im = new Image();
   im.onload = () => {
+    if (img) URL.revokeObjectURL(img.src);
     img = im;
     emptyDrop.style.display = "none";
-    fileNameEl.textContent = `${file.name}（判定済み）`;
+    fileNameEl.textContent = `${name}（判定済み）`;
     thumbBox.textContent = "";
     const th = document.createElement("img");
     th.src = url;
@@ -452,8 +476,36 @@ function loadImage(file) {
     previewFrame.appendChild(pv);
     run();
   };
+  im.onerror = () => {
+    URL.revokeObjectURL(url);
+    alert("画像を読み込めませんでした。");
+  };
   im.src = url;
 }
+
+document.addEventListener("paste", (e) => {
+  const file = Array.from(e.clipboardData?.files ?? []).find(f => f.type.startsWith("image/"));
+  if (!file) return;
+  e.preventDefault();
+  loadImage(file, "クリップボード");
+});
+
+const pasteBtn = document.getElementById("paste-btn");
+if (!navigator.clipboard?.read) pasteBtn.remove();
+pasteBtn.addEventListener("click", async () => {
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find(t => t.startsWith("image/"));
+      if (type) {
+        loadImage(await item.getType(type), "クリップボード");
+        return;
+      }
+    }
+    alert("クリップボードに画像がありません。");
+  } catch {
+    alert("クリップボードを読み込めませんでした。貼り付けを許可するか、画像選択をお試しください。");
+  }
+});
 
 fileInput.addEventListener("change", (e) => {
   const file = e.target.files?.[0];
