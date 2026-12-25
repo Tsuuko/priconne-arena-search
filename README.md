@@ -45,8 +45,8 @@ pnpm query -- --def 112601 --region jp
 
 ## 仕組み
 
-- **キャラ判定**: redive の 128px アイコン（`https://redive.estertion.win/icon/unit/{uid}.webp`）を 16×16 グレースケールに縮小し、スクリーンショットから切り出した ROI と正規化相互相関（NCC）で照合。430 テンプレート（星3 358 体 + 星6 72 体）を事前計算して `templates.js` に同梱。スマホ版では ROI を ±4px × 3 スケールでスライディングして最良を採用。
-- **スマホ版**: スクショの解像度 2000×921 を基準に、3 パーティ × 5 体のアイコン矩形（`ICON_RECTS`, `PARTY_Y`）から ROI を切り出す。別解像度は比率でスケール。
+- **キャラ判定**: redive の 128px アイコン（`https://redive.estertion.win/icon/unit/{uid}.webp`）を 16×16 グレースケールに縮小し、スクリーンショットから切り出した ROI と正規化相互相関（NCC）で照合。430 テンプレート（星3 358 体 + 星6 72 体）を事前計算して `templates.js` に同梱。
+- **スマホ版**: スクショの解像度 2000×921 を基準に、各アイコンの顔を横4位置・縦3位置・3サイズで照合し、最もスコアの高い候補を採用。切り出し位置とサイズは画像の解像度に合わせて調整します。
 - **PC 版**: タイトルバーを含むゲームウィンドウ全体を撮影してください。画像の横幅÷高さが 1.55〜1.78 の場合、下端に合わせた 16:9 のゲーム領域から顔を切り出し、画像幅に応じて位置とサイズを微調整します。1257×738、1132×668、889×531 で確認済みです。デスクトップや余白が写り込むと位置がずれることがあります。
 - **pcrdfans 検索**: `/api/search` で `_sign`（SHA-256 ベースの独自署名）を計算して `api.pcrdfans.com/x/v1/search` を呼ぶ。CLI は IPv4 を優先（`dns.setDefaultResultOrder("ipv4first")`）。Workers からはそのまま通る。
 - **PiP**: Canvas に攻撃編成を描画 → `captureStream()` → `<video>` で再生 → `webkitSetPresentationMode("picture-in-picture")`（Safari）/ `requestPictureInPicture()`（Chrome）。静止画は毎フレーム再描画して再生中扱いにする。

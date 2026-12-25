@@ -1,15 +1,6 @@
 // 2000x921 のバトルアリーナ画面を基準にした固定レイアウト
 const BASE_W = 2000;
 const BASE_H = 921;
-const ICON_RECTS = [
-  [1304, 265, 76, 76],
-  [1383, 265, 76, 76],
-  [1460, 265, 80, 78],
-  [1543, 266, 74, 76],
-  [1618, 266, 80, 78],
-];
-const PARTY_Y = [0, 190, 375];
-
 const DIM = 256;
 const THRESHOLD = 0.85;
 
@@ -76,18 +67,17 @@ function match(f) {
   return [best, bi];
 }
 
-function detectIcon(x, y, w, h) {
+function detectMobileIcon(row, column) {
+  const sx = img.width / BASE_W;
+  const sy = img.height / BASE_H;
+  const x = 1304 + column * 79;
+  const y = 265 + row * 188;
   let best = [-1, -1];
-  for (const dx of [-4, 0, 4]) {
-    for (const dy of [-4, 0, 4]) {
-      for (const sx of [0.55, 0.6, 0.65]) {
-        const rx = x + w * 0.11 + dx;
-        const ry = y + h * 0.19 + dy;
-        const rw = w * sx;
-        const rh = h * (sx - 0.1);
-        const f = feat(rx, ry, rw, rh);
-        const [s, i] = match(f);
-        if (s > best[0]) best = [s, i];
+  for (const dx of [5, 6, 7, 8]) {
+    for (const dy of [14, 15, 16]) {
+      for (const w of [48, 49, 50]) {
+        const result = match(feat((x + dx) * sx, (y + dy) * sy, w * sx, (w - 8) * sy));
+        if (result[0] > best[0]) best = result;
       }
     }
   }
@@ -150,16 +140,11 @@ function detectPcIcon(row, column) {
 function run() {
   const ratio = img.width / img.height;
   const isPc = ratio >= 1.55 && ratio <= 1.78;
-  const sx = img.width / BASE_W;
-  const sy = img.height / BASE_H;
   const parties = [];
   for (let p = 0; p < 3; p++) {
     const defense = [];
     for (let j = 0; j < 5; j++) {
-      const [bx, by, bw, bh] = ICON_RECTS[j];
-      const [score, idx] = isPc
-        ? detectPcIcon(p, j)
-        : detectIcon(bx * sx, (by + PARTY_Y[p]) * sy, bw * sx, bh * sy);
+      const [score, idx] = isPc ? detectPcIcon(p, j) : detectMobileIcon(p, j);
       defense.push({
         name: idx >= 0 ? TEMPLATES.names[idx] : "?",
         uid: idx >= 0 ? TEMPLATES.uids[idx] : "",
